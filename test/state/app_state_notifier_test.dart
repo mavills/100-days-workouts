@@ -1,0 +1,105 @@
+import 'dart:io';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:workout_tracker/models/app_state.dart';
+import 'package:workout_tracker/state/app_state_notifier.dart';
+import 'package:workout_tracker/state/persistence.dart';
+
+void main() {
+  late Directory tempDir;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('wt_notifier_test');
+  });
+
+  tearDown(() async {
+    if (tempDir.existsSync()) await tempDir.delete(recursive: true);
+  });
+
+  test('setInitialTestMax sets max, moves index to 0, persists', () async {
+    final notifier = AppStateNotifier(AppState.empty(), directory: tempDir);
+    await notifier.setInitialTestMax('pushups', 8);
+
+    expect(notifier.state.pushups.initialTestMax, 8);
+    expect(notifier.state.pushups.currentSessionIndex, 0);
+
+    final reloaded = await loadAppState(directory: tempDir);
+    expect(reloaded.pushups.initialTestMax, 8);
+  });
+
+  test('setInitialTestMax keeps currentSessionIndex when already started', () async {
+    final state = AppState.empty().copyWith(
+      pushups: const MethodState(initialTestMax: 5, currentSessionIndex: 4),
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+    await notifier.setInitialTestMax('pushups', 10);
+    expect(notifier.state.pushups.currentSessionIndex, 4);
+    expect(notifier.state.pushups.initialTestMax, 10);
+  });
+
+  test('finishSession appends to history and advances index', () async {
+    final state = AppState.empty().copyWith(
+      pushups: const MethodState(initialTestMax: 8, currentSessionIndex: 2),
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+
+    final logged = LoggedSession(
+      method: 'pushups',
+      scheduleIndex: 2,
+      startedAt: DateTime(2026, 4, 19, 7),
+      completedAt: DateTime(2026, 4, 19, 7, 10),
+      sets: const [LoggedSet(targetReps: 6, actualReps: 6)],
+    );
+    await notifier.finishSession(logged);
+
+    expect(notifier.state.history, hasLength(1));
+    expect(notifier.state.pushups.currentSessionIndex, 3);
+  });
+
+  test('finishSession sets completedAt when reaching scheduleLength', () async {
+    final state = AppState.empty().copyWith(
+      pushups: const MethodState(initialTestMax: 8, currentSessionIndex: 17),
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+
+    await notifier.finishSession(
+      LoggedSession(
+        method: 'pushups',
+        scheduleIndex: 17,
+        startedAt: DateTime.now(),
+        completedAt: DateTime.now(),
+        sets: const [LoggedSet(targetReps: 10, actualReps: 10)],
+      ),
+      scheduleLengthForMethod: 18,
+    );
+
+    expect(notifier.state.pushups.currentSessionIndex, 18);
+    expect(notifier.state.pushups.completedAt, isNotNull);
+  });
+
+  test('resetProgress zeros index and clears completedAt, keeps history',
+      () async {
+    final state = AppState.empty().copyWith(
+      pushups: MethodState(
+        initialTestMax: 8,
+        currentSessionIndex: 18,
+        completedAt: DateTime(2026, 4, 1),
+      ),
+      history: [
+        LoggedSession(
+          method: 'pushups',
+          scheduleIndex: 0,
+          startedAt: DateTime(2026, 3, 1),
+          completedAt: DateTime(2026, 3, 1),
+          sets: const [LoggedSet(targetReps: 2, actualReps: 2)],
+        ),
+      ],
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+
+    await notifier.resetProgress('pushups');
+
+    expect(notifier.state.pushups.currentSessionIndex, 0);
+    expect(notifier.state.pushups.completedAt, isNull);
+    expect(notifier.state.history, hasLength(1));
+  });
+}
