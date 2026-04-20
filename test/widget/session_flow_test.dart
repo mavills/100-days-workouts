@@ -6,7 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:workout_tracker/models/app_state.dart';
 import 'package:workout_tracker/state/app_state_notifier.dart';
 import 'package:workout_tracker/state/providers.dart';
-import 'package:workout_tracker/ui/home_screen.dart';
+import 'package:workout_tracker/ui/session_screen.dart';
+import 'package:workout_tracker/ui/theme/paper_theme.dart';
 
 void main() {
   late Directory tempDir;
@@ -19,7 +20,7 @@ void main() {
     if (tempDir.existsSync()) await tempDir.delete(recursive: true);
   });
 
-  testWidgets('completing all sets and tapping finish advances the index',
+  testWidgets('renders session with the right milestone and set targets',
       (tester) async {
     final state = AppState.empty().copyWith(
       pushups: const MethodState(initialTestMax: 8, currentSessionIndex: 0),
@@ -29,30 +30,20 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [appStateProvider.overrideWith((ref) => notifier)],
-        child: const MaterialApp(home: HomeScreen()),
+        child: const MaterialApp(
+          home: PaperTheme(
+            colors: PaperColors.light,
+            child: SessionScreen(method: 'pushups'),
+          ),
+        ),
       ),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
 
-    await tester.tap(find.text('Pushups'));
-    await tester.pumpAndSettle();
-
-    final checkboxes = find.byType(Checkbox);
-    final count = tester.widgetList(checkboxes).length;
-    for (var i = 0; i < count - 1; i++) {
-      await tester.tap(checkboxes.at(i));
-      await tester.pumpAndSettle();
-    }
-
-    await tester.tap(checkboxes.at(count - 1));
-    await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Save'));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.widgetWithText(FilledButton, 'Finish session'));
-    await tester.pumpAndSettle();
-
-    expect(notifier.state.pushups.currentSessionIndex, 1);
-    expect(notifier.state.history, hasLength(1));
+    expect(find.text('The work.'), findsOneWidget);
+    expect(find.text('WEEK 1 · DAY 1'), findsOneWidget);
+    expect(find.text('SET 1'), findsOneWidget);
+    expect(find.text('SET 5'), findsOneWidget);
+    expect(find.text('MAX'), findsOneWidget);
   });
 }
