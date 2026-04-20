@@ -1,8 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_tracker/state/providers.dart';
+import 'package:workout_tracker/ui/home_screen.dart';
 
-void main() {
-  runApp(const ProviderScope(child: WorkoutTrackerApp()));
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  final override = await loadAppStateOverride();
+  runApp(ProviderScope(
+    overrides: [override],
+    child: const WorkoutTrackerApp(),
+  ));
 }
 
 class WorkoutTrackerApp extends StatelessWidget {
@@ -18,7 +25,7 @@ class WorkoutTrackerApp extends StatelessWidget {
         useMaterial3: true,
         brightness: Brightness.dark,
       ),
-      home: const Scaffold(body: Center(child: Text('Workout Tracker'))),
+      home: const HomeScreen(),
     );
   }
 }
