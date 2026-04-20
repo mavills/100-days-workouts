@@ -31,18 +31,31 @@ class AppStateNotifier extends StateNotifier<AppState> {
     LoggedSession logged, {
     int? scheduleLengthForMethod,
   }) async {
-    final newHistory = [...state.history, logged];
-    state = state.copyWith(history: newHistory);
-    state = _mutateMethod(logged.method, (m) {
-      final nextIndex = m.currentSessionIndex + 1;
-      final justFinished = scheduleLengthForMethod != null &&
-          nextIndex >= scheduleLengthForMethod;
-      return m.copyWith(
-        currentSessionIndex: nextIndex,
-        completedAt: justFinished ? DateTime.now() : m.completedAt,
-      );
-    });
+    final current = _methodFor(logged.method);
+    final nextIndex = current.currentSessionIndex + 1;
+    final justFinished = scheduleLengthForMethod != null &&
+        nextIndex >= scheduleLengthForMethod;
+    final updated = current.copyWith(
+      currentSessionIndex: nextIndex,
+      completedAt: justFinished ? DateTime.now() : current.completedAt,
+    );
+    state = state.copyWith(
+      history: [...state.history, logged],
+      pushups: logged.method == 'pushups' ? updated : state.pushups,
+      pullups: logged.method == 'pullups' ? updated : state.pullups,
+    );
     await _persist();
+  }
+
+  MethodState _methodFor(String method) {
+    switch (method) {
+      case 'pushups':
+        return state.pushups;
+      case 'pullups':
+        return state.pullups;
+      default:
+        throw ArgumentError('Unknown method: $method');
+    }
   }
 
   Future<void> resetProgress(String method) async {

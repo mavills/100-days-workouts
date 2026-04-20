@@ -66,7 +66,25 @@ class MethodCard extends StatelessWidget {
       );
     }
 
-    final session = view.currentSession!;
+    final session = view.currentSession;
+    if (session == null) {
+      return Card(
+        child: InkWell(
+          onTap: onSetupTap,
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: textTheme.titleLarge),
+                const SizedBox(height: 4),
+                Text('Tap to set up', style: textTheme.bodyMedium),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
     final now = DateTime.now();
     final lastText = _lastText(view.lastCompletedAt, now);
     final restSuggested = view.lastCompletedAt != null &&

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:workout_tracker/models/app_state.dart';
+import 'package:workout_tracker/models/schedule.dart';
 import 'package:workout_tracker/state/providers.dart';
 
 class HistoryScreen extends ConsumerWidget {
@@ -11,6 +12,10 @@ class HistoryScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = [...ref.watch(appStateProvider).history]
       ..sort((a, b) => b.completedAt.compareTo(a.completedAt));
+    final pushupsView = ref.watch(pushupsViewProvider);
+    final pullupsView = ref.watch(pullupsViewProvider);
+    final pushupsTable = ref.watch(pushupsTableProvider);
+    final pullupsTable = ref.watch(pullupsTableProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('History')),
@@ -20,13 +25,19 @@ class HistoryScreen extends ConsumerWidget {
               itemCount: history.length,
               itemBuilder: (context, i) {
                 final s = history[i];
-                final title =
-                    '${_methodLabel(s.method)} · session ${s.scheduleIndex + 1}';
+                final label = _labelFor(
+                  method: s.method,
+                  scheduleIndex: s.scheduleIndex,
+                  pushupsTable: pushupsTable,
+                  pullupsTable: pullupsTable,
+                  pushupsColumn: pushupsView.column,
+                  pullupsColumn: pullupsView.column,
+                );
                 final date = DateFormat('MMM d, HH:mm').format(s.completedAt);
                 return ListTile(
-                  title: Text(title),
+                  title: Text('${_methodLabel(s.method)} · $label'),
                   subtitle: Text('$date · ${s.totalActualReps} reps total'),
-                  onTap: () => _showDetail(context, s),
+                  onTap: () => _showDetail(context, s, label),
                 );
               },
             ),
@@ -36,7 +47,23 @@ class HistoryScreen extends ConsumerWidget {
   String _methodLabel(String method) =>
       method == 'pushups' ? 'Pushups' : 'Pullups';
 
-  void _showDetail(BuildContext context, LoggedSession s) {
+  String _labelFor({
+    required String method,
+    required int scheduleIndex,
+    required List<List<ScheduleSession>> pushupsTable,
+    required List<List<ScheduleSession>> pullupsTable,
+    required int pushupsColumn,
+    required int pullupsColumn,
+  }) {
+    final table = method == 'pushups' ? pushupsTable : pullupsTable;
+    final column = method == 'pushups' ? pushupsColumn : pullupsColumn;
+    if (column < table.length && scheduleIndex < table[column].length) {
+      return table[column][scheduleIndex].label;
+    }
+    return 'session ${scheduleIndex + 1}';
+  }
+
+  void _showDetail(BuildContext context, LoggedSession s, String label) {
     showModalBottomSheet(
       context: context,
       builder: (_) => Padding(
@@ -46,7 +73,7 @@ class HistoryScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${_methodLabel(s.method)} · session ${s.scheduleIndex + 1}',
+              '${_methodLabel(s.method)} · $label',
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),

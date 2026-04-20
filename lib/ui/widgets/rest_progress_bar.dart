@@ -33,9 +33,12 @@ class _RestProgressBarState extends State<RestProgressBar> {
       return;
     }
     _startedAt = DateTime.now();
-    _ticker = Timer.periodic(const Duration(milliseconds: 200), (_) {
+    final total = Duration(seconds: widget.durationSeconds);
+    _ticker = Timer.periodic(const Duration(milliseconds: 200), (t) {
       if (!mounted) return;
-      setState(() => _elapsed = DateTime.now().difference(_startedAt!));
+      final elapsed = DateTime.now().difference(_startedAt!);
+      setState(() => _elapsed = elapsed);
+      if (elapsed >= total) t.cancel();
     });
     setState(() => _running = true);
   }

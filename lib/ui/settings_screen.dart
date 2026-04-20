@@ -67,6 +67,17 @@ class _MethodSettingsState extends ConsumerState<_MethodSettings> {
   }
 
   @override
+  void didUpdateWidget(covariant _MethodSettings old) {
+    super.didUpdateWidget(old);
+    if (old.initialTestMax != widget.initialTestMax) {
+      _maxController.text = widget.initialTestMax?.toString() ?? '';
+    }
+    if (old.currentIndex != widget.currentIndex) {
+      _indexController.text = widget.currentIndex.toString();
+    }
+  }
+
+  @override
   void dispose() {
     _maxController.dispose();
     _indexController.dispose();

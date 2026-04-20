@@ -15,7 +15,11 @@ Future<AppState> loadAppState({Directory? directory}) async {
   if (!await file.exists()) return AppState.empty();
   final raw = await file.readAsString();
   if (raw.isEmpty) return AppState.empty();
-  return AppState.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  try {
+    return AppState.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+  } catch (_) {
+    return AppState.empty();
+  }
 }
 
 Future<void> saveAppState(AppState state, {Directory? directory}) async {
