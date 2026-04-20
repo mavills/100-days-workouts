@@ -1,16 +1,19 @@
 class MethodState {
   final int? initialTestMax;
+  final int? tier;
   final int currentSessionIndex;
   final DateTime? completedAt;
 
   const MethodState({
     required this.initialTestMax,
+    this.tier,
     required this.currentSessionIndex,
     this.completedAt,
   });
 
   MethodState copyWith({
     Object? initialTestMax = _sentinel,
+    Object? tier = _sentinel,
     int? currentSessionIndex,
     Object? completedAt = _sentinel,
   }) =>
@@ -18,6 +21,7 @@ class MethodState {
         initialTestMax: initialTestMax == _sentinel
             ? this.initialTestMax
             : initialTestMax as int?,
+        tier: tier == _sentinel ? this.tier : tier as int?,
         currentSessionIndex: currentSessionIndex ?? this.currentSessionIndex,
         completedAt: completedAt == _sentinel
             ? this.completedAt
@@ -26,12 +30,14 @@ class MethodState {
 
   Map<String, dynamic> toJson() => {
         'initialTestMax': initialTestMax,
+        'tier': tier,
         'currentSessionIndex': currentSessionIndex,
         'completedAt': completedAt?.toIso8601String(),
       };
 
   factory MethodState.fromJson(Map<String, dynamic> json) => MethodState(
         initialTestMax: json['initialTestMax'] as int?,
+        tier: json['tier'] as int?,
         currentSessionIndex: json['currentSessionIndex'] as int,
         completedAt: json['completedAt'] == null
             ? null

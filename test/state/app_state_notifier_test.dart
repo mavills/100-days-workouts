@@ -26,7 +26,28 @@ void main() {
     expect(reloaded.pushups.initialTestMax, 8);
   });
 
-  test('setInitialTestMax keeps currentSessionIndex when already started', () async {
+  test('retest at a later stage re-buckets using that stage\'s boundaries',
+      () async {
+    // Stage 1 = sessions 6..11 (weeks 3-4). Its brackets split at 21 and 26.
+    final state = AppState.empty().copyWith(
+      pushups: const MethodState(
+        initialTestMax: 8,
+        tier: 1,
+        currentSessionIndex: 6,
+      ),
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+    await notifier.setInitialTestMax('pushups', 23);
+    expect(notifier.state.pushups.initialTestMax, 23);
+    // 21 <= 23 < 26 in stage-1 brackets → tier 1.
+    expect(notifier.state.pushups.tier, 1);
+    // A score of 30 at the same stage would put the user in tier 2.
+    await notifier.setInitialTestMax('pushups', 30);
+    expect(notifier.state.pushups.tier, 2);
+  });
+
+  test('setInitialTestMax keeps currentSessionIndex when already started',
+      () async {
     final state = AppState.empty().copyWith(
       pushups: const MethodState(initialTestMax: 5, currentSessionIndex: 4),
     );

@@ -46,23 +46,11 @@ def render_icon(
     font_path: Path,
     size: int = 1024,
     weight: int = 700,
-    text_scale: float = 0.52,
-    y_nudge: float = 0.02,
+    text_scale: float = 0.55,
 ) -> Image.Image:
     """Render a single icon at *size* × *size* pixels."""
     img = Image.new("RGBA", (size, size), PAPER)
     draw = ImageDraw.Draw(img)
-
-    # --- subtle radial-ish gradient (centre → edges darken slightly) ---
-    for ring in range(size // 2, 0, -4):
-        t = 1 - ring / (size / 2)
-        r = int(PAPER[0] + (PAPER_DEEP[0] - PAPER[0]) * t)
-        g = int(PAPER[1] + (PAPER_DEEP[1] - PAPER[1]) * t)
-        b = int(PAPER[2] + (PAPER_DEEP[2] - PAPER[2]) * t)
-        draw.ellipse(
-            [size // 2 - ring, size // 2 - ring, size // 2 + ring, size // 2 + ring],
-            fill=(r, g, b),
-        )
 
     # --- dot grid ---
     spacing = size * 18 / 412
@@ -76,7 +64,7 @@ def render_icon(
                 fill=RULE_DOT,
             )
 
-    # --- text ---
+    # --- text (visually centred using ink bounding box) ---
     font_size = int(size * text_scale)
     font = ImageFont.truetype(str(font_path), font_size)
     try:
@@ -87,7 +75,7 @@ def render_icon(
     bbox = draw.textbbox((0, 0), text, font=font)
     tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
     x = (size - tw) / 2 - bbox[0]
-    y = (size - th) / 2 - bbox[1] + size * y_nudge
+    y = (size - th) / 2 - bbox[1]
     draw.text((x, y), text, font=font, fill=INK)
 
     return img
@@ -101,10 +89,7 @@ def main() -> None:
     )
     ap.add_argument("--weight", type=int, default=700, help="Variable-font weight axis (default: 700)")
     ap.add_argument(
-        "--text-scale", type=float, default=0.52, help="Text size as fraction of icon (default: 0.52)"
-    )
-    ap.add_argument(
-        "--y-nudge", type=float, default=0.02, help="Vertical offset as fraction of icon (default: 0.02)"
+        "--text-scale", type=float, default=0.55, help="Text size as fraction of icon (default: 0.55)"
     )
     ap.add_argument("--res-dir", type=Path, default=DEFAULT_RES, help="Android res/ directory")
     ap.add_argument("--render-size", type=int, default=1024, help="Internal render size in px")
@@ -124,7 +109,6 @@ def main() -> None:
         size=args.render_size,
         weight=args.weight,
         text_scale=args.text_scale,
-        y_nudge=args.y_nudge,
     )
 
     # high-res reference copy

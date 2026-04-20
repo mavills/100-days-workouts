@@ -243,7 +243,7 @@ class _TestMaxEditorState extends ConsumerState<_TestMaxEditor> {
           child: Row(
             children: [
               Text(
-                'INITIAL TEST · ',
+                'TEST MAX · ',
                 style: mono(context,
                     size: 11, letterSpacing: 2.0, color: c.inkFaint),
               ),
@@ -254,7 +254,7 @@ class _TestMaxEditorState extends ConsumerState<_TestMaxEditor> {
               ),
               const SizedBox(width: 10),
               Text(
-                'TAP TO EDIT',
+                'TAP TO RETEST',
                 style: mono(context,
                     size: 9, letterSpacing: 2.0, color: c.inkFaint),
               ),
@@ -266,7 +266,7 @@ class _TestMaxEditorState extends ConsumerState<_TestMaxEditor> {
     return Row(
       children: [
         Text(
-          'INITIAL TEST ·',
+          'TEST MAX ·',
           style: mono(context,
               size: 11, letterSpacing: 2.0, color: c.inkFaint),
         ),

@@ -62,7 +62,10 @@ MethodView _buildMethodView({
       lastCompletedAt: null,
     );
   }
-  final col = columnFor(methodState.initialTestMax!, boundaries);
+  // Prefer the explicit tier if the user has it (set at setup or retest).
+  // Fall back to deriving from the initial test max for legacy saved state.
+  final col = methodState.tier ??
+      columnFor(methodState.initialTestMax!, boundaries);
   final len = scheduleLength(table: table, column: col);
   final idx = methodState.currentSessionIndex;
   final complete = idx >= len;

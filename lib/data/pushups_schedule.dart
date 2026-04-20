@@ -1,11 +1,32 @@
 import 'package:workout_tracker/models/schedule.dart';
 
 // Data transcribed from hundredpushups.com (weeks 1-6).
-// The site uses mid-program re-tests to rebucket each user into a new column
-// for weeks 3-4, 5, and 6. This app follows a single tier end-to-end, chosen
-// by the initial test max.
+// The site re-tests the user after weeks 2, 4, and 5 and may rebucket them
+// into a different column for the next stage. The app stores the user's
+// current tier (0..2) rather than their raw test number; when a retest is
+// entered, the tier is derived using the brackets that apply to the stage
+// the user is currently in.
 
+// Bracket for stage 0 (initial test); kept for backward compat with older
+// saved state that only has initialTestMax.
 const pushupsBoundaries = [6, 11];
+
+// One entry per stage (weeks 1-2, 3-4, 5, 6). Each is the boundaries list
+// passed to columnFor() to turn a raw rep count into a tier index 0..2.
+const List<List<int>> pushupsStageBoundaries = [
+  [6, 11],    // stage 0: weeks 1-2 — columns <5 / 6-10 / 11-20
+  [21, 26],   // stage 1: weeks 3-4 — columns 16-20 / 21-25 / >25
+  [36, 41],   // stage 2: week 5    — columns 31-35 / 36-40 / >40
+  [51, 61],   // stage 3: week 6    — columns 46-50 / 51-60 / >60
+];
+
+// Maps a flat session index (0..17) to its stage (0..3).
+int pushupsStageFor(int sessionIndex) {
+  if (sessionIndex < 6) return 0;    // weeks 1-2 → 6 sessions
+  if (sessionIndex < 12) return 1;   // weeks 3-4 → 6 more
+  if (sessionIndex < 15) return 2;   // week 5    → 3 more
+  return 3;                          // week 6    → final 3
+}
 
 final List<List<ScheduleSession>> pushupsSchedule = [
   [

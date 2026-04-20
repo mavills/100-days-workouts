@@ -1,6 +1,9 @@
 import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:workout_tracker/data/pullups_schedule.dart';
+import 'package:workout_tracker/data/pushups_schedule.dart';
+import 'package:workout_tracker/data/schedule_lookup.dart';
 import 'package:workout_tracker/models/app_state.dart';
 import 'package:workout_tracker/state/persistence.dart';
 
@@ -14,12 +17,32 @@ class AppStateNotifier extends StateNotifier<AppState> {
   Future<void> setInitialTestMax(String method, int max) async {
     state = _mutateMethod(
       method,
-      (m) => m.copyWith(
-        initialTestMax: max,
-        currentSessionIndex: m.currentSessionIndex < 0 ? 0 : m.currentSessionIndex,
-      ),
+      (m) {
+        final sessionIndex =
+            m.currentSessionIndex < 0 ? 0 : m.currentSessionIndex;
+        return m.copyWith(
+          initialTestMax: max,
+          tier: _tierFor(method, max, sessionIndex),
+          currentSessionIndex: sessionIndex,
+        );
+      },
     );
     await _persist();
+  }
+
+  // Pick the right bucket boundaries for this method and current session.
+  // For pushups the boundaries change per stage (weeks 1-2, 3-4, 5, 6);
+  // for pullups one set of boundaries covers all buckets.
+  int _tierFor(String method, int max, int sessionIndex) {
+    switch (method) {
+      case 'pushups':
+        final stage = pushupsStageFor(sessionIndex);
+        return columnFor(max, pushupsStageBoundaries[stage]);
+      case 'pullups':
+        return columnFor(max, pullupsBoundaries);
+      default:
+        throw ArgumentError('Unknown method: $method');
+    }
   }
 
   Future<void> setCurrentSessionIndex(String method, int index) async {
