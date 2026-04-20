@@ -46,4 +46,23 @@ void main() {
     expect(find.text('Week 1 · Day 1'), findsOneWidget);
     expect(find.textContaining('Last session: never'), findsOneWidget);
   });
+
+  testWidgets('entering a max populates the home card on return', (tester) async {
+    await tester.pumpWidget(buildApp(AppState.empty()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Pushups'));
+    await tester.pumpAndSettle();
+
+    final maxFields = find.widgetWithText(TextField, 'Initial test max reps');
+    await tester.enterText(maxFields.first, '8');
+    final saveButtons = find.widgetWithText(FilledButton, 'Save');
+    await tester.tap(saveButtons.first);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Week 1 · Day 1'), findsOneWidget);
+  });
 }
