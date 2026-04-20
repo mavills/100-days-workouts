@@ -32,6 +32,11 @@ class MethodView {
   final bool isComplete;
   final ScheduleSession? currentSession;
   final DateTime? lastCompletedAt;
+  // Pushups-only: true when the user has moved into a new stage without
+  // recording a retest there. Always false for pullups (single-bucket model).
+  final bool needsRetestNudge;
+  // Label for the nudge, e.g. "WEEK 3 BEGINS". Null when no nudge applies.
+  final String? upcomingStageLabel;
 
   const MethodView({
     required this.testMax,
@@ -41,6 +46,8 @@ class MethodView {
     required this.isComplete,
     required this.currentSession,
     required this.lastCompletedAt,
+    this.needsRetestNudge = false,
+    this.upcomingStageLabel,
   });
 }
 
@@ -79,6 +86,21 @@ MethodView _buildMethodView({
         (acc, s) =>
             acc == null || s.completedAt.isAfter(acc) ? s.completedAt : acc,
       );
+
+  // Pushups-only stage tracking: nudge when the current session sits in a
+  // later stage than the one at which the tier was last recorded.
+  var needsNudge = false;
+  String? stageLabel;
+  if (method == 'pushups' && !complete && idx >= 0) {
+    final currentStage = pushupsStageFor(idx);
+    final recordedStage =
+        pushupsStageFor(methodState.tierRecordedAtSession ?? 0);
+    if (currentStage > recordedStage) {
+      needsNudge = true;
+      stageLabel = 'WEEK ${pushupsStageStartWeek(currentStage)} BEGINS';
+    }
+  }
+
   return MethodView(
     testMax: methodState.initialTestMax,
     currentIndex: idx,
@@ -87,6 +109,8 @@ MethodView _buildMethodView({
     isComplete: complete,
     currentSession: session,
     lastCompletedAt: last,
+    needsRetestNudge: needsNudge,
+    upcomingStageLabel: stageLabel,
   );
 }
 

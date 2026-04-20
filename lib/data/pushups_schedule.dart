@@ -28,6 +28,22 @@ int pushupsStageFor(int sessionIndex) {
   return 3;                          // week 6    → final 3
 }
 
+// The calendar week a stage starts at — used in nudge copy ("WEEK 3 BEGINS").
+int pushupsStageStartWeek(int stage) {
+  switch (stage) {
+    case 0:
+      return 1;
+    case 1:
+      return 3;
+    case 2:
+      return 5;
+    case 3:
+      return 6;
+    default:
+      return 1;
+  }
+}
+
 final List<List<ScheduleSession>> pushupsSchedule = [
   [
     const ScheduleSession(week: 1, day: 1, sets: [

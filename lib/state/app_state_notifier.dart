@@ -20,12 +20,30 @@ class AppStateNotifier extends StateNotifier<AppState> {
       (m) {
         final sessionIndex =
             m.currentSessionIndex < 0 ? 0 : m.currentSessionIndex;
+        final newTier = _tierFor(method, max, sessionIndex);
+        // On a pullups bucket change, jump to the start of the new bucket and
+        // drop any "complete" flag — the old bucket's length doesn't apply.
+        final tierChanged = m.tier != null && m.tier != newTier;
+        final resetPosition = method == 'pullups' && tierChanged;
         return m.copyWith(
           initialTestMax: max,
-          tier: _tierFor(method, max, sessionIndex),
-          currentSessionIndex: sessionIndex,
+          tier: newTier,
+          tierRecordedAtSession: resetPosition ? 0 : sessionIndex,
+          currentSessionIndex: resetPosition ? 0 : sessionIndex,
+          completedAt: resetPosition ? null : m.completedAt,
         );
       },
+    );
+    await _persist();
+  }
+
+  // Records that the user has accepted their current tier for the stage their
+  // current session sits in, without entering a new number. Used to dismiss
+  // the retest nudge at a stage boundary.
+  Future<void> acknowledgeStage(String method) async {
+    state = _mutateMethod(
+      method,
+      (m) => m.copyWith(tierRecordedAtSession: m.currentSessionIndex),
     );
     await _persist();
   }

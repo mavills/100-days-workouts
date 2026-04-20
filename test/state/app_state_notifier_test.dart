@@ -46,6 +46,42 @@ void main() {
     expect(notifier.state.pushups.tier, 2);
   });
 
+  test('pullups retest that changes tier resets index and clears completedAt',
+      () async {
+    // User finished the 6-8 bucket (tier 0) and now retests at 12.
+    final state = AppState.empty().copyWith(
+      pullups: MethodState(
+        initialTestMax: 8,
+        tier: 0,
+        tierRecordedAtSession: 0,
+        currentSessionIndex: 6,
+        completedAt: DateTime(2026, 4, 15),
+      ),
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+    await notifier.setInitialTestMax('pullups', 12);
+    // 12 falls in the 12-15 bucket (tier 2 with pullupsBoundaries = [9, 12, ...]).
+    expect(notifier.state.pullups.tier, 2);
+    expect(notifier.state.pullups.currentSessionIndex, 0);
+    expect(notifier.state.pullups.completedAt, isNull);
+  });
+
+  test('acknowledgeStage records the current session without changing tier',
+      () async {
+    final state = AppState.empty().copyWith(
+      pushups: const MethodState(
+        initialTestMax: 8,
+        tier: 1,
+        tierRecordedAtSession: 0,
+        currentSessionIndex: 7,
+      ),
+    );
+    final notifier = AppStateNotifier(state, directory: tempDir);
+    await notifier.acknowledgeStage('pushups');
+    expect(notifier.state.pushups.tier, 1);
+    expect(notifier.state.pushups.tierRecordedAtSession, 7);
+  });
+
   test('setInitialTestMax keeps currentSessionIndex when already started',
       () async {
     final state = AppState.empty().copyWith(

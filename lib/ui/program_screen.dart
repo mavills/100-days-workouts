@@ -37,13 +37,22 @@ class ProgramScreen extends ConsumerWidget {
               if (view.testMax == null)
                 SliverToBoxAdapter(
                     child: _FirstRun(method: method, title: title))
-              else
+              else ...[
+                if (view.isComplete)
+                  SliverToBoxAdapter(
+                    child: _CompletionBanner(
+                      method: method,
+                      title: title,
+                      currentMax: view.testMax!,
+                    ),
+                  ),
                 _SessionList(
                   sessions: sessions,
                   currentIndex: view.currentIndex,
                   method: method,
                   title: title,
                 ),
+              ],
               const SliverToBoxAdapter(child: SizedBox(height: 32)),
             ],
           ),
@@ -101,6 +110,17 @@ class _Header extends ConsumerWidget {
               method: title == 'Pushups' ? 'pushups' : 'pullups',
               currentMax: view.testMax!,
             ),
+            if (view.needsRetestNudge && view.upcomingStageLabel != null) ...[
+              const SizedBox(height: 6),
+              _RetestNudge(
+                method: title == 'Pushups' ? 'pushups' : 'pullups',
+                label: view.upcomingStageLabel!,
+              ),
+            ],
+            if (title == 'Pullups' && view.testMax! < 6) ...[
+              const SizedBox(height: 10),
+              _AssistedHint(),
+            ],
             const SizedBox(height: 6),
             _ResetButton(
               method: title == 'Pushups' ? 'pushups' : 'pullups',
@@ -650,6 +670,170 @@ class _SessionRow extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _RetestNudge extends ConsumerWidget {
+  final String method;
+  final String label;
+  const _RetestNudge({required this.method, required this.label});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = PaperTheme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: mono(context,
+                size: 10, letterSpacing: 2.0, color: c.tea),
+          ),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: () async {
+              await ref
+                  .read(appStateProvider.notifier)
+                  .acknowledgeStage(method);
+            },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Text(
+                'SKIP',
+                style: mono(context,
+                    size: 10, letterSpacing: 2.0, color: c.inkFaint),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AssistedHint extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final c = PaperTheme.of(context);
+    return Text(
+      'Under 6 reps? Follow the schedule using assisted or negative reps, and retest when your clean max reaches 6.',
+      style: body(context,
+          size: 13, color: c.inkSoft, height: 1.5, style: FontStyle.italic),
+    );
+  }
+}
+
+class _CompletionBanner extends ConsumerWidget {
+  final String method;
+  final String title;
+  final int currentMax;
+  const _CompletionBanner({
+    required this.method,
+    required this.title,
+    required this.currentMax,
+  });
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final c = PaperTheme.of(context);
+    final isPullups = method == 'pullups';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(24, 10, 24, 0),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          border: Border.all(color: c.paperEdge),
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              isPullups ? '— BUCKET COMPLETE' : '— PROGRAM COMPLETE',
+              style: mono(context,
+                  size: 10, letterSpacing: 2.4, color: c.moss),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              isPullups
+                  ? 'Retest to jump to the next bucket.'
+                  : 'Six weeks done. Reset any time to run it through again.',
+              style: body(context,
+                  size: 16, color: c.inkSoft, height: 1.45),
+            ),
+            if (isPullups) ...[
+              const SizedBox(height: 14),
+              _BucketRetestForm(currentMax: currentMax),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _BucketRetestForm extends ConsumerStatefulWidget {
+  final int currentMax;
+  const _BucketRetestForm({required this.currentMax});
+
+  @override
+  ConsumerState<_BucketRetestForm> createState() => _BucketRetestFormState();
+}
+
+class _BucketRetestFormState extends ConsumerState<_BucketRetestForm> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.currentMax.toString());
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = PaperTheme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Text(
+          'NEW MAX',
+          style: mono(context, size: 10, letterSpacing: 2.0, color: c.inkFaint),
+        ),
+        const SizedBox(width: 10),
+        SizedBox(
+          width: 72,
+          child: TextField(
+            controller: _controller,
+            keyboardType: TextInputType.number,
+            style: body(context,
+                size: 22, weight: FontWeight.w500, color: c.ink),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 6),
+              enabledBorder: UnderlineInputBorder(
+                borderSide: BorderSide(color: c.paperEdge),
+              ),
+              focusedBorder: UnderlineInputBorder(
+                borderSide: BorderSide(color: c.ink),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        _InkButton(
+          label: 'CONTINUE',
+          onTap: () async {
+            final parsed = int.tryParse(_controller.text);
+            if (parsed == null || parsed < 0) return;
+            await ref
+                .read(appStateProvider.notifier)
+                .setInitialTestMax('pullups', parsed);
+          },
+        ),
+      ],
     );
   }
 }
